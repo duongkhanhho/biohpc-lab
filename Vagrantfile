@@ -21,6 +21,11 @@ NODES = {
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-24.04"
   config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.vm.provision "file", source: "~/.ssh/biohpc_ed25519.pub", destination: "/tmp/biohpc.pub"
+  config.vm.provision "shell", inline: <<~SHELL
+    grep -qxF "$(cat /tmp/biohpc.pub)" /home/vagrant/.ssh/authorized_keys \
+      || cat /tmp/biohpc.pub >> /home/vagrant/.ssh/authorized_keys
+  SHELL
 
   NODES.each do |name, spec|
     mac_mgmt    = "00:50:56:10:00:1#{spec[:id]}"

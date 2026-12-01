@@ -1,0 +1,5 @@
+- name: Baseline for all cluster hosts
+  hosts: all
+  become: true
+  roles:
+    - common

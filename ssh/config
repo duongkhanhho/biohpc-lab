@@ -1,0 +1,26 @@
+Host login01
+  HostName 10.10.0.10
+
+Host node01
+  HostName 10.10.0.11
+Host node02
+  HostName 10.10.0.12
+Host node03
+  HostName 10.10.0.13
+
+Host node0*
+  ProxyJump login01
+
+Host login01 node0*
+  User vagrant
+  IdentityFile ~/.ssh/biohpc_ed25519
+  IdentitiesOnly yes
+  UserKnownHostsFile ssh/known_hosts
+  StrictHostKeyChecking accept-new
+
+Host duong-node01
+  HostName 10.10.0.11
+  User duong
+  ProxyJump login01
+  IdentityFile ~/.ssh/biohpc_ed25519
+  UserKnownHostsFile ssh/known_hosts

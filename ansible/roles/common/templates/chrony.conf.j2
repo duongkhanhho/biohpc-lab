@@ -1,0 +1,10 @@
+{% if inventory_hostname in groups['login'] %}
+pool ntp.ubuntu.com iburst maxsources 4
+allow {{ chrony_allow_network }}
+local stratum 10
+{% else %}
+server {{ hostvars[groups['login'][0]].mgmt_ip }} iburst
+{% endif %}
+driftfile /var/lib/chrony/chrony.drift
+makestep 1.0 -1
+rtcsync

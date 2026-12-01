@@ -1,0 +1,7 @@
+127.0.0.1 localhost
+::1 localhost ip6-localhost ip6-loopback
+
+{% for h in groups['all'] %}
+{{ hostvars[h].mgmt_ip }} {{ h }}
+{{ hostvars[h].storage_ip }} {{ h }}-stor
+{% endfor %}

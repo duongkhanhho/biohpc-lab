@@ -3,3 +3,4 @@
 ssh_config
 .disks/
 .vscode/
+ssh/known_hosts
