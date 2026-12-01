@@ -1,6 +1,6 @@
 export VAGRANT_DEFAULT_PROVIDER=vmware_desktop
 
-.PHONY: up destroy status suspend resume halt provision ping ssh-config
+.PHONY: up destroy status suspend resume halt provision ping check ssh-config
 
 up:
 	vagrant up
@@ -27,3 +27,6 @@ provision:
 
 ping:
 	ansible all -m ping
+
+check:
+	ansible-playbook ansible/site.yml --check --diff

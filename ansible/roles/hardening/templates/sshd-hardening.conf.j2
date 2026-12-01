@@ -1,0 +1,15 @@
+# Managed by Ansible
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no
+AllowAgentForwarding no
+{% if inventory_hostname in groups['login'] %}
+AllowTcpForwarding yes
+{% else %}
+AllowTcpForwarding no
+{% endif %}
+AllowUsers vagrant {{ admin_users | map(attribute='name') | join(' ') }}

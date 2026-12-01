@@ -1,0 +1,52 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible. Do not edit by hand.
+
+# Create then delete filter table, do not touch fail2ban table
+table inet filter
+delete table inet filter
+
+table inet filter {
+  set cluster_storage {
+    type ipv4_addr
+    elements = { {{ groups['all'] | map('extract', hostvars, 'storage_ip') | join(', ') }} }
+  }
+
+  chain input {
+    type filter hook input priority 0; policy drop;
+
+    iif "lo" accept
+    ct state invalid drop
+    ct state established,related accept
+
+    ip protocol icmp accept
+    meta l4proto ipv6-icmp accept
+
+    # Vagrant NAT card: exit for SSH and DHCP
+    iifname "eth0" tcp dport 22 accept
+    iifname "eth0" udp sport 67 udp dport 68 accept
+
+{% if inventory_hostname in groups['login'] %}
+    # Bastion: accept SSH and NTP from management network
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp dport 22 accept
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} udp dport 123 accept
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp sport 22 accept
+{% else %}
+    # Node: only accept SSH from bastion
+    iifname "mgmt0" ip saddr {{ bastion_ip }} tcp dport 22 accept
+{% endif %}
+
+    # Storage network: accept from cluster_storage set
+    iifname "stor0" ip saddr @cluster_storage accept
+
+    # log and drop everything else
+    limit rate 5/minute log prefix "nft-drop: " level info
+  }
+
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+  }
+
+  chain output {
+    type filter hook output priority 0; policy accept;
+  }
+}

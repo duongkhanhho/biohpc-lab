@@ -12,8 +12,4 @@ common_packages:
   - iperf3
   - fio
 
-admin_users:
-  - name: duong
-    pubkey: "{{ lookup('file', '~/.ssh/biohpc_ed25519.pub') }}"
-
-chrony_allow_network: 10.10.0.0/24
+chrony_allow_network: "{{ mgmt_cidr }}"

@@ -3,3 +3,16 @@
   become: true
   roles:
     - common
+    - hardening
+
+- name: Firewall on compute nodes first
+  hosts: compute
+  become: true
+  roles: 
+    - firewall
+
+- name: Firewall on login nodes
+  hosts: login
+  become: true
+  roles:
+    - firewall

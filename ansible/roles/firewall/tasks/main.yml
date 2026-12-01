@@ -1,0 +1,25 @@
+- name: Install nftables
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+
+- name: Remove ufw so only one tool manages the firewall
+  ansible.builtin.apt:
+    name: ufw
+    state: absent
+
+- name: Render nftables ruleset
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "nft -c -f %s"
+  notify: Reload nftables
+
+- name: Enable nftables at boot
+  ansible.builtin.service:
+    name: nftables
+    state: started
+    enabled: true
