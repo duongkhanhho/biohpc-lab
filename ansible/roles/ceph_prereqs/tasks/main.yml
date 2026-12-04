@@ -1,0 +1,54 @@
+- name: Install container runtime and Ceph tooling
+  ansible.builtin.apt:
+    name:
+      - podman
+      - cephadm
+      - ceph-common
+    state: present
+
+- name: Create cephadm service user
+  ansible.builtin.user:
+    name: cephadm
+    shell: /bin/bash
+    create_home: true
+
+- name: Authorize cephadm SSH key
+  ansible.posix.authorized_key:
+    user: cephadm
+    key: "{{ lookup('file', '~/.ssh/biohpc_cephadm.pub') }}"
+
+- name: Allow cephadm user to sudo without password
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-cephadm
+    content: "cephadm ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+
+- name: Ensure /root/.ssh exists on the admin host
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: inventory_hostname == groups['ceph'][0]
+
+- name: Install cephadm SSH key pair on the admin host
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { src: "~/.ssh/biohpc_cephadm", dest: /root/.ssh/cephadm_id, mode: "0600" }
+    - { src: "~/.ssh/biohpc_cephadm.pub", dest: /root/.ssh/cephadm_id.pub, mode: "0644" }
+  loop_control:
+    label: "{{ item.dest }}"
+  when: inventory_hostname == groups['ceph'][0]
+
+- name: Pre-pull the Ceph container image
+  containers.podman.podman_image:
+    name: "{{ ceph_image }}"

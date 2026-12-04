@@ -1,0 +1,29 @@
+mgmt_cidr: 10.10.0.0/24
+storage_cidr: 10.20.0.0/24
+admin_workstation_ip: 10.10.0.1
+bastion_ip: "{{ hostvars[groups['login'][0]].mgmt_ip }}"
+chrony_allow_network: "{{ mgmt_cidr }}"
+
+cluster_domain: biohpc.internal
+dns_upstreams:
+  - 1.1.1.1
+  - 8.8.8.8
+dns_log_queries: true
+storage_mtu: 9000
+
+admin_users:
+  - name: duong
+    pubkey: "{{ lookup('file', '~/.ssh/biohpc_ed25519.pub') }}"
+
+# Ceph
+ceph_image: quay.io/ceph/ceph:v19
+ceph_osd_device: /dev/sdb
+ceph_fs_name: shared
+ceph_client_name: biohpc
+ceph_host_labels:
+  node01: [_admin, mon, mgr, osd, mds]
+  node02: [mon, mgr, osd, mds]
+  node03: [mon, osd]
+ceph_config:
+  - { who: osd, name: osd_memory_target_autotune, value: "false" }
+  - { who: osd, name: osd_memory_target, value: "2147483648" }

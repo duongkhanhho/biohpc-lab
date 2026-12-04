@@ -12,4 +12,4 @@ AllowTcpForwarding yes
 {% else %}
 AllowTcpForwarding no
 {% endif %}
-AllowUsers vagrant {{ admin_users | map(attribute='name') | join(' ') }}
+AllowUsers vagrant {{ admin_users | map(attribute='name') | join(' ') }}{% if inventory_hostname in groups['ceph'] %} cephadm{% endif %}

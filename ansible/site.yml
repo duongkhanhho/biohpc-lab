@@ -29,3 +29,9 @@
   become: true
   roles:
     - dns_client
+  
+- name: Ceph prerequisites
+  hosts: ceph
+  become: true
+  roles:
+    - ceph_prereqs
