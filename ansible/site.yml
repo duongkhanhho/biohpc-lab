@@ -3,6 +3,7 @@
   become: true
   roles:
     - common
+    - network
     - hardening
 
 - name: Firewall on compute nodes first
@@ -16,3 +17,15 @@
   become: true
   roles:
     - firewall
+
+- name: Cluster DNS server
+  hosts: login
+  become: true
+  roles:
+    - dns
+
+- name: DNS client on all cluster hosts
+  hosts: all
+  become: true
+  roles:
+    - dns_client

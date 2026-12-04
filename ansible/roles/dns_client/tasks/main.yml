@@ -1,0 +1,16 @@
+- name: Ensure resolved drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Point systemd-resolved at the cluster DNS
+  ansible.builtin.template:
+    src: resolved-biohpc.conf.j2
+    dest: /etc/systemd/resolved.conf.d/biohpc.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart systemd-resolved

@@ -4,6 +4,13 @@ admin_workstation_ip: 10.10.0.1
 bastion_ip: "{{ hostvars[groups['login'][0]].mgmt_ip }}"
 chrony_allow_network: "{{ mgmt_cidr }}"
 
+cluster_domain: biohpc.internal
+dns_upstreams:
+  - 1.1.1.1
+  - 8.8.8.8
+dns_log_queries: true
+storage_mtu: 9000
+
 admin_users:
   - name: duong
     pubkey: "{{ lookup('file', '~/.ssh/biohpc_ed25519.pub') }}"

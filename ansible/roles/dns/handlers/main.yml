@@ -1,0 +1,5 @@
+- name: Restart dnsmasq
+  ansible.builtin.service:
+    name: dnsmasq
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"

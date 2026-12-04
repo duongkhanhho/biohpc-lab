@@ -1,0 +1,23 @@
+# Vagrant rewrites this file as 0644 on every `vagrant up`/`reload`,
+# which makes netplan warn on every apply. Fix it on each run.
+- name: Check for Vagrant's netplan file
+  ansible.builtin.stat:
+    path: /etc/netplan/50-vagrant.yaml
+  register: vagrant_netplan
+
+- name: Restrict permissions on Vagrant's netplan file
+  ansible.builtin.file:
+    path: /etc/netplan/50-vagrant.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  when: vagrant_netplan.stat.exists
+
+- name: Render cluster netplan config
+  ansible.builtin.template:
+    src: 60-cluster.yaml.j2
+    dest: /etc/netplan/60-cluster.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Apply netplan

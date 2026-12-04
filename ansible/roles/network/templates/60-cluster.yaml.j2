@@ -1,0 +1,15 @@
+# Managed by Ansible
+network:
+  version: 2
+  ethernets:
+    mgmt0:
+      match:
+        macaddress: "{{ ansible_facts['mgmt0']['macaddress'] }}"
+      set-name: mgmt0
+      addresses: [{{ mgmt_ip }}/24]
+    stor0:
+      match:
+        macaddress: "{{ ansible_facts['stor0']['macaddress'] }}"
+      set-name: stor0
+      addresses: [{{ storage_ip }}/24]
+      mtu: {{ storage_mtu }}

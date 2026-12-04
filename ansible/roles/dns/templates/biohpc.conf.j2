@@ -1,0 +1,28 @@
+# Managed by Ansible
+
+# Listen only on the management IP; leave systemd-resolved's 127.0.0.53 alone
+listen-address={{ mgmt_ip }}
+bind-interfaces
+
+# Never forward plain names (no dot) or reverse lookups of private IPs to the internet
+domain-needed
+bogus-priv
+
+# Upstream DNS: use this list, do not read /etc/resolv.conf
+no-resolv
+{% for s in dns_upstreams %}
+server={{ s }}
+{% endfor %}
+
+# Cluster domain: answered locally by dnsmasq, never forwarded upstream
+domain={{ cluster_domain }}
+local=/{{ cluster_domain }}/
+
+# Name source: only the file generated from the inventory; ignore this host's /etc/hosts
+no-hosts
+addn-hosts=/etc/dnsmasq.hosts
+
+cache-size=1000
+{% if dns_log_queries %}
+log-queries
+{% endif %}

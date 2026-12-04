@@ -30,6 +30,8 @@ table inet filter {
     iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp dport 22 accept
     iifname "mgmt0" ip saddr {{ mgmt_cidr }} udp dport 123 accept
     iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp sport 22 accept
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} udp dport 53 accept
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp dport 53 accept
 {% else %}
     # Node: only accept SSH from bastion
     iifname "mgmt0" ip saddr {{ bastion_ip }} tcp dport 22 accept
