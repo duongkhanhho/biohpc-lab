@@ -1,0 +1,89 @@
+- name: Bootstrap the Ceph cluster
+  ansible.builtin.command: >-
+    cephadm --image {{ ceph_image }} bootstrap
+    --mon-ip {{ storage_ip }}
+    --cluster-network {{ storage_cidr }}
+    --ssh-user cephadm
+    --ssh-private-key /root/.ssh/cephadm_id
+    --ssh-public-key /root/.ssh/cephadm_id.pub
+    --skip-monitoring-stack
+    --initial-dashboard-user admin
+    --initial-dashboard-password {{ ceph_dashboard_password | quote }}
+    --dashboard-password-noupdate
+  args:
+    creates: /etc/ceph/ceph.conf
+  no_log: true
+  notify: Apply cluster spec
+
+- name: Render cluster service spec
+  ansible.builtin.template:
+    src: cluster-spec.yaml.j2
+    dest: /root/cluster-spec.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Apply cluster spec
+
+- name: Apply spec now so OSDs exist before CephFS
+  ansible.builtin.meta: flush_handlers
+
+- name: Read current Ceph config values
+  ansible.builtin.command: "ceph config get {{ item.who }} {{ item.name }}"
+  loop: "{{ ceph_config }}"
+  loop_control:
+    label: "{{ item.who }} {{ item.name }}"
+  register: ceph_config_current
+  changed_when: false
+
+- name: Set Ceph config values that differ
+  ansible.builtin.command: "ceph config set {{ item.item.who }} {{ item.item.name }} {{ item.item.value }}"
+  loop: "{{ ceph_config_current.results }}"
+  loop_control:
+    label: "{{ item.item.who }} {{ item.item.name }}"
+  when: item.stdout | trim != item.item.value | string
+
+- name: Wait until all OSDs are up
+  ansible.builtin.command: ceph osd stat --format json
+  register: osd_stat
+  changed_when: false
+  until: (osd_stat.stdout | from_json).num_up_osds | int >= groups['ceph'] | length
+  retries: 30
+  delay: 20
+
+- name: List CephFS volumes
+  ansible.builtin.command: ceph fs ls --format json
+  register: fs_ls
+  changed_when: false
+
+- name: Create CephFS volume
+  ansible.builtin.command: >-
+    ceph fs volume create {{ ceph_fs_name }} --placement=label:mds
+  when: ceph_fs_name not in (fs_ls.stdout | from_json | map(attribute='name') | list)
+
+- name: Check whether the CephFS client already exists
+  ansible.builtin.command: "ceph auth get client.{{ ceph_client_name }}"
+  register: client_auth
+  changed_when: false
+  failed_when: false
+
+- name: Create CephFS client with read-write access to the whole filesystem
+  ansible.builtin.command: >-
+    ceph fs authorize {{ ceph_fs_name }} client.{{ ceph_client_name }} / rw
+  when: client_auth.rc != 0
+
+- name: Read client keyring
+  ansible.builtin.command: "ceph auth get client.{{ ceph_client_name }}"
+  register: client_keyring
+  changed_when: false
+  no_log: true
+
+- name: Read minimal ceph.conf for clients
+  ansible.builtin.command: ceph config generate-minimal-conf
+  register: minimal_conf
+  changed_when: false
+
+- name: Share client files with the next play
+  ansible.builtin.set_fact:
+    ceph_client_keyring: "{{ client_keyring.stdout }}\n"
+    ceph_minimal_conf: "{{ minimal_conf.stdout }}\n"
+  no_log: true

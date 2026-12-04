@@ -1,0 +1,46 @@
+- name: Install Ceph client tools and the kernel module package
+  ansible.builtin.apt:
+    name:
+      - ceph-common
+      - "linux-modules-extra-{{ ansible_kernel }}"
+    state: present
+
+- name: Load the CephFS kernel module
+  community.general.modprobe:
+    name: ceph
+    state: present
+    persistent: present
+
+- name: Ensure /etc/ceph exists
+  ansible.builtin.file:
+    path: /etc/ceph
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write minimal ceph.conf (non-admin hosts only)
+  ansible.builtin.copy:
+    content: "{{ hostvars[groups['ceph'][0]].ceph_minimal_conf }}"
+    dest: /etc/ceph/ceph.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: inventory_hostname != groups['ceph'][0]
+
+- name: Write CephFS client keyring
+  ansible.builtin.copy:
+    content: "{{ hostvars[groups['ceph'][0]].ceph_client_keyring }}"
+    dest: "/etc/ceph/ceph.client.{{ ceph_client_name }}.keyring"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Mount CephFS at /shared
+  ansible.posix.mount:
+    path: /shared
+    src: "{{ ceph_client_name }}@.{{ ceph_fs_name }}=/"
+    fstype: ceph
+    opts: _netdev,noatime
+    state: mounted

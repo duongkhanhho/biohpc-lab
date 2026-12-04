@@ -35,3 +35,15 @@
   become: true
   roles:
     - ceph_prereqs
+
+- name: Ceph cluster (runs on the admin host)
+  hosts: ceph[0]
+  become: true
+  roles:
+    - ceph_cluster
+
+- name: CephFS clients
+  hosts: all
+  become: true
+  roles:
+    - cephfs_client

@@ -16,7 +16,7 @@ admin_users:
     pubkey: "{{ lookup('file', '~/.ssh/biohpc_ed25519.pub') }}"
 
 # Ceph
-ceph_image: quay.io/ceph/ceph:v19
+ceph_image: quay.io/ceph/ceph:v19.2.3
 ceph_osd_device: /dev/sdb
 ceph_fs_name: shared
 ceph_client_name: biohpc
