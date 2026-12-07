@@ -14,8 +14,8 @@ end
 NODES = {
   "login01" => { id: 0, mgmt: "10.10.0.10", storage: "10.20.0.10", mem: 2048, disks: 0 },
   "node01"  => { id: 1, mgmt: "10.10.0.11", storage: "10.20.0.11", mem: 6144, disks: 2 },
-  "node02"  => { id: 2, mgmt: "10.10.0.12", storage: "10.20.0.12", mem: 6144, disks: 2 },
-  "node03"  => { id: 3, mgmt: "10.10.0.13", storage: "10.20.0.13", mem: 6144, disks: 2 },
+  "node02"  => { id: 2, mgmt: "10.10.0.12", storage: "10.20.0.12", mem: 4096, disks: 2 },
+  "node03"  => { id: 3, mgmt: "10.10.0.13", storage: "10.20.0.13", mem: 4096, disks: 2 },
 }
 
 Vagrant.configure("2") do |config|

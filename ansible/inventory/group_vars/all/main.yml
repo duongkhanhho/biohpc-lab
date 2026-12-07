@@ -26,4 +26,4 @@ ceph_host_labels:
   node03: [mon, osd]
 ceph_config:
   - { who: osd, name: osd_memory_target_autotune, value: "false" }
-  - { who: osd, name: osd_memory_target, value: "2147483648" }
+  - { who: osd, name: osd_memory_target, value: "1073741824" }
