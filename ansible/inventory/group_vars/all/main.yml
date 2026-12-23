@@ -24,6 +24,11 @@ ceph_host_labels:
   node01: [_admin, mon, mgr, osd, mds]
   node02: [mon, mgr, osd, mds]
   node03: [mon, osd]
+# Storage IPs of hosts that can run the active mgr (cephadm SSHes from there)
+ceph_mgr_storage_ips: >-
+  {{ ceph_host_labels | dict2items
+     | selectattr('value', 'contains', 'mgr') | map(attribute='key')
+     | map('extract', hostvars, 'storage_ip') | list }}
 ceph_config:
   - { who: osd, name: osd_memory_target_autotune, value: "false" }
   - { who: osd, name: osd_memory_target, value: "1073741824" }

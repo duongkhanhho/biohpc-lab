@@ -28,10 +28,14 @@
     shell: /bin/bash
     create_home: true
 
-- name: Authorize cephadm SSH key
+# cephadm connects from whichever host runs the active mgr, so the key is
+# accepted only from the storage IPs of hosts that carry the mgr label.
+- name: Authorize cephadm SSH key (only from mgr hosts)
   ansible.posix.authorized_key:
     user: cephadm
     key: "{{ lookup('file', '~/.ssh/biohpc_cephadm.pub') }}"
+    key_options: 'from="{{ ceph_mgr_storage_ips | join(",") }}"'
+    exclusive: true
 
 - name: Allow cephadm user to sudo without password
   ansible.builtin.copy:
