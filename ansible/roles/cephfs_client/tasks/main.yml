@@ -37,10 +37,50 @@
     mode: "0600"
   no_log: true
 
-- name: Mount CephFS at /shared
+# Mounting at boot races the Ceph daemons on the same hosts ("no mds is up")
+# and systemd never retries. With an automount, the real mount happens on
+# first access, and a failed attempt is simply retried on the next access.
+- name: Configure /shared in fstab as a CephFS automount
   ansible.posix.mount:
     path: /shared
     src: "{{ ceph_client_name }}@.{{ ceph_fs_name }}=/"
     fstype: ceph
-    opts: _netdev,noatime
-    state: mounted
+    opts: _netdev,noatime,x-systemd.automount
+    state: present
+  register: shared_fstab
+
+- name: Reload systemd so it regenerates the mount units from fstab
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: shared_fstab is changed
+
+- name: Check whether /shared is already a plain mount
+  ansible.builtin.command: mountpoint -q /shared
+  register: shared_mounted
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+# systemd refuses to start an automount on top of an existing mount; a host
+# mounted the old way switches to the automount at its next reboot.
+- name: Start the /shared automount
+  ansible.builtin.systemd_service:
+    name: shared.automount
+    state: started
+  when: shared_mounted.rc != 0
+
+- name: Verify that /shared is CephFS
+  ansible.builtin.command: stat -f -c %T /shared/.
+  register: shared_fstype
+  changed_when: false
+  check_mode: false
+  failed_when: shared_fstype.stdout != "ceph"
+
+- name: Create a world-writable job directory on CephFS
+  ansible.builtin.file:
+    path: /shared/jobs
+    state: directory
+    owner: root
+    group: root
+    mode: "1777"
+  run_once: true
