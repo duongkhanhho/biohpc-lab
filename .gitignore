@@ -4,4 +4,3 @@ ssh_config
 .disks/
 .vscode/
 ssh/known_hosts
-ansible/inventory/group_vars/all/secrets.yml
