@@ -34,6 +34,7 @@
     label: "{{ item.who }} {{ item.name }}"
   register: ceph_config_current
   changed_when: false
+  check_mode: false
 
 - name: Set Ceph config values that differ
   ansible.builtin.command: "ceph config set {{ item.item.who }} {{ item.item.name }} {{ item.item.value }}"
@@ -46,6 +47,7 @@
   ansible.builtin.command: ceph osd stat --format json
   register: osd_stat
   changed_when: false
+  check_mode: false
   until: (osd_stat.stdout | from_json).num_up_osds | int >= groups['ceph'] | length
   retries: 30
   delay: 20
@@ -54,6 +56,7 @@
   ansible.builtin.command: ceph fs ls --format json
   register: fs_ls
   changed_when: false
+  check_mode: false
 
 - name: Create CephFS volume
   ansible.builtin.command: >-
@@ -64,6 +67,7 @@
   ansible.builtin.command: "ceph auth get client.{{ ceph_client_name }}"
   register: client_auth
   changed_when: false
+  check_mode: false
   failed_when: false
 
 - name: Create CephFS client with read-write access to the whole filesystem
@@ -75,12 +79,14 @@
   ansible.builtin.command: "ceph auth get client.{{ ceph_client_name }}"
   register: client_keyring
   changed_when: false
+  check_mode: false
   no_log: true
 
 - name: Read minimal ceph.conf for clients
   ansible.builtin.command: ceph config generate-minimal-conf
   register: minimal_conf
   changed_when: false
+  check_mode: false
 
 - name: Share client files with the next play
   ansible.builtin.set_fact:
