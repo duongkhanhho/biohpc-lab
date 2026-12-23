@@ -1,10 +1,26 @@
-- name: Install container runtime and Ceph tooling
+- name: Install the container runtime
+  ansible.builtin.apt:
+    name: podman
+    state: present
+
+# cephadm only *recommends* docker.io; with recommends on, apt pulls in a
+# second container engine (plus its iptables NAT rules and ip_forward=1)
+# that cephadm never uses because podman is present.
+- name: Install Ceph tooling without recommended packages
   ansible.builtin.apt:
     name:
-      - podman
       - cephadm
       - ceph-common
     state: present
+    install_recommends: false
+
+- name: Remove Docker pulled in earlier as a recommended package
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - containerd
+    state: absent
+    purge: true
 
 - name: Create cephadm service user
   ansible.builtin.user:
