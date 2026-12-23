@@ -22,10 +22,35 @@
     mode: "0644"
   notify: Restart chrony
 
+# VMware Tools periodically resets the guest clock to the host clock, which
+# fights chrony and shows up in Ceph as MON_CLOCK_SKEW. chrony owns the clock.
+- name: Read VMware Tools time sync state
+  ansible.builtin.command: vmware-toolbox-cmd timesync status
+  register: vmware_timesync
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: ansible_virtualization_type == "VMware"
+
+- name: Disable VMware Tools periodic time sync
+  ansible.builtin.command: vmware-toolbox-cmd timesync disable
+  when:
+    - ansible_virtualization_type == "VMware"
+    - vmware_timesync.stdout | default('') == "Enabled"
+
 - name: Ensure chrony is enabled and running
   ansible.builtin.service:
     name: chrony
     state: started
+    enabled: true
+
+# The VM boots with the RTC hours off and chrony steps it shortly after.
+# chrony-wait holds time-sync.target until the clock is synchronised, so
+# services ordered after it (munge, and through munge slurmctld/slurmd)
+# never start with a wrong clock and issue credentials others reject.
+- name: Make time-sync.target wait for chrony at boot
+  ansible.builtin.service:
+    name: chrony-wait
     enabled: true
 
 - name: Create admin users

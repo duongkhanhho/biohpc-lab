@@ -38,6 +38,17 @@ Vagrant.configure("2") do |config|
         v.gui = false
         v.memory = spec[:mem]
         v.cpus = 2
+        # Clock: stop VMware from setting the guest clock, because chrony owns
+        # it. (Fusion on Apple silicon still presents the RTC in host local
+        # time; chrony steps the clock once at boot, which is expected.)
+        v.vmx["tools.synctime"]                      = "FALSE"
+        v.vmx["time.synchronize.continue"]           = "FALSE"
+        v.vmx["time.synchronize.restore"]            = "FALSE"
+        v.vmx["time.synchronize.resume.disk"]        = "FALSE"
+        v.vmx["time.synchronize.shrink"]             = "FALSE"
+        v.vmx["time.synchronize.tools.startup"]      = "FALSE"
+        v.vmx["time.synchronize.tools.enable"]       = "FALSE"
+        v.vmx["time.synchronize.resume.host"]        = "FALSE"
         # Card 2: mạng quản trị (vmnet2)
         v.vmx["ethernet1.present"]        = "TRUE"
         v.vmx["ethernet1.connectionType"] = "custom"
