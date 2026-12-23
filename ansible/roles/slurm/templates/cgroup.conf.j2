@@ -1,0 +1,7 @@
+# Managed by Ansible
+CgroupPlugin=autodetect
+ConstrainCores=yes
+ConstrainRAMSpace=yes
+# The nodes have swap; without this a job over its --mem limit is pushed to
+# swap instead of being stopped. AllowedSwapSpace defaults to 0.
+ConstrainSwapSpace=yes

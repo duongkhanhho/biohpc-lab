@@ -1,0 +1,57 @@
+- name: Install the Slurm controller and client tools (login node)
+  ansible.builtin.apt:
+    name:
+      - slurmctld
+      - slurm-client
+    state: present
+  when: inventory_hostname in groups['login']
+
+# slurm-client too: batch scripts call srun on the first node of the job
+- name: Install the Slurm node daemon and client tools (compute nodes)
+  ansible.builtin.apt:
+    name:
+      - slurmd
+      - slurm-client
+    state: present
+  when: inventory_hostname in groups['compute']
+
+- name: Ensure Slurm state and log directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: slurm
+    group: slurm
+    mode: "0755"
+  loop:
+    - /var/lib/slurm
+    - /var/log/slurm
+
+# slurm.conf must be identical on every host, so it is rendered from the
+# inventory and the facts of all compute nodes.
+- name: Render slurm.conf and cgroup.conf
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/slurm/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - slurm.conf
+    - cgroup.conf
+  notify:
+    - Restart slurmctld
+    - Restart slurmd
+
+- name: Enable slurmctld (login node)
+  ansible.builtin.service:
+    name: slurmctld
+    state: started
+    enabled: true
+  when: inventory_hostname in groups['login']
+
+- name: Enable slurmd (compute nodes)
+  ansible.builtin.service:
+    name: slurmd
+    state: started
+    enabled: true
+  when: inventory_hostname in groups['compute']

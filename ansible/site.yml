@@ -47,3 +47,10 @@
   become: true
   roles:
     - cephfs_client
+
+- name: Slurm (munge key first, then controller and node daemons)
+  hosts: all
+  become: true
+  roles:
+    - munge
+    - slurm

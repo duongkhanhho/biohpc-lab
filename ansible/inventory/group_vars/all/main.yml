@@ -32,3 +32,12 @@ ceph_mgr_storage_ips: >-
 ceph_config:
   - { who: osd, name: osd_memory_target_autotune, value: "false" }
   - { who: osd, name: osd_memory_target, value: "1073741824" }
+# Slurm
+slurm_cluster_name: biohpc
+slurm_partition: compute
+slurmctld_port: 6817
+slurmd_port: 6818
+# Port range srun listens on for replies from job steps (opened in the firewall)
+slurm_srun_ports: "60001-60100"
+# Memory kept back from Slurm on each node for the OS and the Ceph daemons
+slurm_reserved_mem_mb: 2048

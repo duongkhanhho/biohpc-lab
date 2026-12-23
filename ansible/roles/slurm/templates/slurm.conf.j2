@@ -1,0 +1,52 @@
+# Managed by Ansible. Must be identical on every host.
+{% set ctl = groups['login'][0] %}
+ClusterName={{ slurm_cluster_name }}
+SlurmctldHost={{ ctl }}({{ hostvars[ctl].mgmt_ip }})
+
+# Authentication and ports
+AuthType=auth/munge
+CredType=cred/munge
+SlurmUser=slurm
+SlurmctldPort={{ slurmctld_port }}
+SlurmdPort={{ slurmd_port }}
+SrunPortRange={{ slurm_srun_ports }}
+
+# State and logs
+StateSaveLocation=/var/lib/slurm/slurmctld
+SlurmdSpoolDir=/var/lib/slurm/slurmd
+SlurmctldPidFile=/run/slurmctld.pid
+SlurmdPidFile=/run/slurmd.pid
+SlurmctldLogFile=/var/log/slurm/slurmctld.log
+SlurmdLogFile=/var/log/slurm/slurmd.log
+
+# Process tracking and resource limits through cgroups
+ProctrackType=proctrack/cgroup
+TaskPlugin=task/cgroup,task/affinity
+JobAcctGatherType=jobacct_gather/cgroup
+
+# Scheduling: allocate individual cores and memory, not whole nodes
+SchedulerType=sched/backfill
+SelectType=select/cons_tres
+SelectTypeParameters=CR_Core_Memory
+DefMemPerCPU=256
+
+# Timers
+SlurmctldTimeout=120
+SlurmdTimeout=300
+InactiveLimit=0
+MinJobAge=300
+KillWait=30
+Waittime=0
+# A node that comes back after a reboot returns to service on its own
+ReturnToService=2
+
+# No accounting database in this lab
+AccountingStorageType=accounting_storage/none
+JobCompType=jobcomp/none
+MpiDefault=none
+
+# Nodes: CPUs and memory come from facts; memory reserved for OS and Ceph
+{% for h in groups['compute'] %}
+NodeName={{ h }} NodeAddr={{ hostvars[h].mgmt_ip }} CPUs={{ hostvars[h].ansible_processor_vcpus }} RealMemory={{ hostvars[h].ansible_memtotal_mb - slurm_reserved_mem_mb }} State=UNKNOWN
+{% endfor %}
+PartitionName={{ slurm_partition }} Nodes={{ groups['compute'] | join(',') }} Default=YES MaxTime=INFINITE State=UP

@@ -1,0 +1,31 @@
+# munge authenticates every Slurm message; all hosts must share one key.
+# The package generates a random key per host, so the login node's key is
+# copied to the others.
+- name: Install munge
+  ansible.builtin.apt:
+    name: munge
+    state: present
+
+- name: Read the munge key from the login node
+  ansible.builtin.slurp:
+    src: /etc/munge/munge.key
+  register: munge_key
+  delegate_to: "{{ groups['login'][0] }}"
+  run_once: true
+  no_log: true
+
+- name: Install the shared munge key
+  ansible.builtin.copy:
+    content: "{{ munge_key.content | b64decode }}"
+    dest: /etc/munge/munge.key
+    owner: munge
+    group: munge
+    mode: "0400"
+  no_log: true
+  notify: Restart munge
+
+- name: Enable munge
+  ansible.builtin.service:
+    name: munge
+    state: started
+    enabled: true

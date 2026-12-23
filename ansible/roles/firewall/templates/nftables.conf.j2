@@ -32,10 +32,16 @@ table inet filter {
     iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp sport 22 accept
     iifname "mgmt0" ip saddr {{ mgmt_cidr }} udp dport 53 accept
     iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp dport 53 accept
+    # Slurm: controller port
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp dport {{ slurmctld_port }} accept
 {% else %}
     # Node: only accept SSH from bastion
     iifname "mgmt0" ip saddr {{ bastion_ip }} tcp dport 22 accept
+    # Slurm: slurmd port (controller, and other nodes forwarding messages)
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp dport {{ slurmd_port }} accept
 {% endif %}
+    # Slurm: srun listens here for replies from job steps (login and nodes)
+    iifname "mgmt0" ip saddr {{ mgmt_cidr }} tcp dport {{ slurm_srun_ports }} accept
 
     # Storage network: accept from cluster_storage set
     iifname "stor0" ip saddr @cluster_storage accept
